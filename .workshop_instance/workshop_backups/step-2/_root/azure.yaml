@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+infra:
+    provider: microsoft.foundry
+name: pat-travel-buddy-workshop
+requiredVersions:
+    azd: '>=1.37.0'
+    extensions:
+        azure.ai.agents: '>=1.0.0-beta.20'
+        azure.ai.projects: '>=1.0.0-beta.14'
+services:
+    ai-project:
+        endpoint: https://eclt-workshop-genai.services.ai.azure.com/api/projects/proj-default
+        host: azure.ai.project
+    travel-buddy:
+        codeConfiguration:
+            dependencyResolution: remote_build
+            entryPoint: main.py
+            runtime: python_3_13
+        container:
+            resources:
+                cpu: "0.25"
+                memory: 0.5Gi
+        description: TravelBuddy with local Python function tools for destination weather, local time, and currency conversion.
+        env:
+            AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+            AZURE_AI_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
+            PYTHONNOUSERSITE: "1"
+            WORKSHOP_RESOURCE_PREFIX: ${WORKSHOP_RESOURCE_PREFIX}
+        host: azure.ai.agent
+        kind: hosted
+        language: python
+        metadata:
+            tags:
+                - Agent Framework
+                - AI Agent Hosting
+                - Azure AI AgentServer
+                - Responses Protocol
+                - Travel Assistant
+                - Function Tools     # <-- added
+
+        name: pat-travel-buddy
+        project: travel_assistant
+        protocols:
+            - protocol: responses
+              version: 2.0.0
+        uses:
+            - ai-project
