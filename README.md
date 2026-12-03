@@ -2,16 +2,16 @@
 
 Built on the upstream [foundry-samples](https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/agent-framework/responses).
 
-> **Progress:** Step `00` of `9` — **Setup**  
-> ▱▱▱▱▱▱▱▱▱▱
+> **Progress:** Step `01` of `9` — **Basic hosted agent**  
+> ▰▱▱▱▱▱▱▱▱▱
 
-<!-- step: 00 -->
+<!-- step: 01 -->
 
 <details>
 <summary>Workshop map</summary>
 
-- **Step 00 — Setup**
-- Step 01 — Basic hosted agent
+- Step 00 — Setup ✅
+- **Step 01 — Basic hosted agent**
 - Step 02 — Function tools
 - Step 03 — MCP integration
 - Step 04 — Foundry Toolbox
@@ -27,399 +27,292 @@ Built on the upstream [foundry-samples](https://github.com/microsoft-foundry/fou
 If something looks broken see [Troubleshooting](.workshop/docs/steps/00-intro.md#troubleshooting).
 
 
-> **Welcome — start here.** Step 0 has no agent code. It introduces the workshop, walks you through creating your own copy of the repository, and gets your local toolchain ready so Step 1 can jump straight into building the first agent.
+# Step 1 — Your first hosted agent: TravelBuddy
 
-## What this workshop is about
+> **Goal:** stand up a hosted Foundry agent that can hold a basic travel conversation.
 
-You will build a **travel assistant** that grows one capability at a time. Starting from a single hosted Foundry agent, by step 9 it will be a multi-agent travel planner with function tools, MCP integration, retrieval-augmented generation, durable workflows, and persistent memory.
+## What you'll learn
 
-The workshop is built on top of the upstream [foundry-samples](https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/agent-framework/responses) and is delivered as a **GitHub template repository**: you don't edit this repo directly — you create your own copy, then advance one step at a time. Each advance rewrites the `README.md` to show the next step in place.
+- What a Foundry **hosted agent** is and how the Agent Framework talks to it
+- How `DefaultAzureCredential` flows from `az login` to the agent client
+- The single `azure.yaml` file that tells the Azure Developer CLI (`azd`) how to run and deploy your agent
 
-## Create your own repo from this template
+## What's already in the repo
 
-This is a **GitHub template repository**. You must create your own copy before doing anything else.
+- `travel_assistant/requirements.txt` — the Python packages for the Step 1 agent.
+- `azure.yaml` (at the **repo root**, next to `travel_assistant/`) — the azd project file that describes your hosted agent: its name, protocol, Python runtime, CPU/memory, and environment variables. You'll read it and make one edit: your agent's name.
+- `travel_assistant/main.py` — the Python entry point. You'll write TravelBuddy's instructions.
+- `travel_assistant/.azdignore` — tells `azd` which files *not* to upload when it packages the deployment.
 
-1. Click the green **"Use this template"** button at the top of this page → **Create a new repository**.
-2. Pick a name and owner, choose visibility (Public or Private), and click **Create repository**.
-3. The included **Initialize workshop** Action runs automatically on the first push to your new repo. It lays down the step 0 starter files into `travel_assistant/` and substitutes your owner/repo into the README's Action URLs. Wait for it to finish in the **Actions** tab of your new repo (\~30 seconds). If you don't see a run, your org may have Actions disabled by default — enable them under **Settings → Actions → General → Allow all actions**, then click **Actions → Initialize workshop → Run workflow** to run it manually. See the **"▶ Start the workshop returns 404"** entry under Troubleshooting below for the full recovery procedure.
-4. **Repo settings:** Settings → Actions → General → Workflow permissions → **Read and write permissions**. Most repos inherit this, but org-owned repos may need it set explicitly so the workshop Actions can push.
+In this step you **complete** two small edits called out below (your agent's name in `azure.yaml` and TravelBuddy's instructions in `main.py`) — you don't create the files from scratch. The workshop is **incremental**: when you advance, the next step's files are laid on top of your `travel_assistant/` folder. Files from earlier steps that the next step doesn't touch stay exactly as they are — nothing is deleted. Files the next step ships (for example an updated `main.py`) are refreshed to that step's version, and your current work is backed up under `.workshop_instance/workshop_backups/step-<N>/` first, so you can always recover your own wording.
 
-> 💡 **Already in your own copy?** If the green button at the top reads "Open" rather than "Use this template", you're already in a workshop instance. Continue below.
+> **Before you start:** make sure you completed the setup in Step 0 — [Install the tools you'll need](.workshop/docs/steps/00-intro.md#install-the-tools-youll-need) and [Set up your local environment](.workshop/docs/steps/00-intro.md#set-up-your-local-environment-one-time). If `python .workshop/scripts/preflight.py --step 1` is green, you're ready.
 
-## Open your repo
+## Concept (5-min read)
 
-Pick one of the two paths — the rest of the workshop works the same either way.
+**Azure AI Foundry** (the Learn docs now call the new experience **Microsoft Foundry**) is the Azure platform for building, deploying, and managing AI apps and agents. It gives you a portal, SDKs, model catalog, model deployments, agent tooling, tracing, evaluation, and access controls in one place, instead of making every app assemble those pieces by hand.
 
-### Option A — GitHub Codespaces (recommended)
+A **Foundry project** is the workspace boundary for one app, prototype, or team. It holds the things your code needs at runtime: model deployments, connections, files, evaluations, and hosted agents. The `AZURE_AI_PROJECT_ENDPOINT` value in your `.env` points to exactly one project, usually in this shape:
 
-In your new repo, click **Code → Codespaces → Create codespace on `main`**. The first build takes ~2 minutes; after that the included devcontainer has everything pre-installed:
-
-- Python 3.13, `az` CLI (with Bicep), `azd` CLI, `uv`, `git`, `gh`, Node.js, GitHub Copilot CLI (`copilot`)
-- VS Code extensions: **Python**, **Pylance**, **Python Debugger**, **Foundry Toolkit**, **Bicep**, **Azure MCP Server (Azure Skills)**, **YAML**, **GitHub Pull Requests**
-- The **Azure Skills** plugin for the GitHub Copilot CLI is installed (its Azure MCP + Foundry MCP tools require `az login` at use time)
-- The post-create step has already created `.venv/` and installed workshop dependencies from `travel_assistant/requirements.txt` (or `.workshop/step_files/00/requirements.txt`) plus `.workshop/scripts/requirements.txt`
-
-> ⚠️ **Wait for "Initialize workshop" to finish first.** If you create the Codespace before that Action has applied step 0, the container falls back to `.workshop/step_files/00/requirements.txt` for workshop deps. After the Action turns green, rebuild the Codespace (Command Palette → **Codespaces: Rebuild Container**) so it picks up `travel_assistant/requirements.txt`.
-
-If you go this route, **skip the "Install the tools you'll need" section** below and jump straight to **"Set up your local environment (one-time)"**.
-👉 Direct link: [Set up your local environment (one-time)](#set-up-your-local-environment-one-time)
-
-### Option B — Clone locally
-
-```bash
-git clone https://github.com/<your-owner>/<your-repo>.git
-cd <your-repo>
+```text
+https://<foundry-resource>.services.ai.azure.com/api/projects/<project-name>
 ```
 
-Then continue with **"Install the tools you'll need"** below to install Python, `az`, `azd`, and (optionally) `uv` on your machine.
+In this workshop, TravelBuddy uses that endpoint plus `AZURE_AI_MODEL_DEPLOYMENT_NAME` to find the model deployment inside your project.
 
-## Install the tools you'll need
+A **raw model call** sends a prompt directly to a model deployment and gets one response back. That is useful, but the caller must know all of the app wiring: which model to use, what instructions to send, how to manage conversation state, where tools live, and how to deploy the code.
 
-> 💡 **In a Codespace?** Skip this section — the devcontainer already installed all of these. Jump to **"Set up your local environment (one-time)"**.
+A **Foundry hosted agent** is an agent application deployed **into your Foundry project**, where Foundry runs it for you as a managed service. This workshop uses source-code deployment: `azd` uploads the Python source and Foundry installs its dependencies in a managed Python runtime. In Step 1 the agent only chats; in later steps the same hosted boundary becomes the place where TravelBuddy gains tools, retrieval, workflows, and memory.
 
-**Prerequisites at a glance:**
+The **Microsoft Agent Framework** is the Python/.NET SDK we use to build the agent in code. Here, `FoundryChatClient` connects to your Foundry project and model deployment, `Agent` defines TravelBuddy's name and instructions, and `ResponsesHostServer` exposes the agent through the Responses protocol. `DefaultAzureCredential` reuses the Azure sign-in you created with `az login`.
 
-- **Azure subscription** with access to a Foundry project and a deployed model such as `gpt-4o-mini` or `gpt-4.1-mini`. See [Create a Foundry project](https://learn.microsoft.com/azure/ai-foundry/how-to/create-projects).
-- **Foundry project roles** — **`Foundry User`** (formerly *Azure AI User*) lets you use the project; **`Foundry Project Manager`** is required to deploy the hosted agent in Step 1. Request it at the project scope if you don't already have it. These are narrower than Owner or Contributor. Some steps assign extra roles as needed (Step 5 adds Azure AI Search roles; Step 6 reuses `Foundry User` for the Skills API and grants it to the deployed agent's identity). See [hosted-agent deployment permissions](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-permissions).
-- **Python 3.10 or newer** for local development (the hosted agent uses Foundry's managed Python 3.13 runtime).
-- **Azure CLI (`az`)** — used by `DefaultAzureCredential` for local auth.
-- **Azure Developer CLI (`azd`) 1.37.0 or newer** with the [`microsoft.foundry` extensions](https://learn.microsoft.com/azure/foundry/agents/how-to/install-cli-foundry-extensions) — used to connect your Foundry project, run, and deploy hosted agents from the repo-root `azure.yaml`.
-- **VS Code + [Foundry Toolkit](https://marketplace.visualstudio.com/items?itemName=ms-windows-ai-studio.windows-ai-studio)** *(optional, recommended)* — UI alternative to `azd` for running, debugging, and deploying hosted agents.
-- **[GitHub Copilot CLI](https://github.com/github/copilot-cli) (`copilot`)** *(optional, recommended)* — AI-powered CLI assistant. Install with `npm install -g @github/copilot` (the devcontainer installs it automatically via the `copilot-cli` feature).
-- **[Bicep](https://learn.microsoft.com/azure/azure-resource-manager/bicep/install)** *(optional, recommended)* — infrastructure-as-code language used across Azure samples and templates. Install the CLI with `az bicep install` and the [Bicep VS Code extension](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-bicep) for language support.
-- **[Azure Skills](https://github.com/microsoft/azure-skills)** *(optional, recommended)* — Azure skills and MCP server configurations for AI coding assistants. In VS Code install the [Azure MCP extension](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azure-mcp-server); for the GitHub Copilot CLI run `/plugin marketplace add microsoft/azure-skills` then `/plugin install azure@azure-skills`. Requires **Node.js 18+** (the MCP servers run via `npx`) and an authenticated `az login` for the Azure tools.
-- **[`uv`](https://docs.astral.sh/uv/)** *(optional)* — a faster drop-in for `pip`/`venv`. Anywhere this workshop says `pip` or `python -m venv` you can use `uv pip` or `uv venv` instead.
+These files are the smallest hosted-agent package:
 
-### Python 3.10+
+- `azure.yaml` (repo root) is the **one** configuration file for the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/overview) (`azd`) and its Foundry extensions. It declares the Foundry project you deploy into and the hosted agent itself; `azd ai agent run` and `azd deploy` read it.
+- `main.py` is ordinary Python code, so you can run the same agent locally before deploying it.
+- `requirements.txt` lists the Python dependencies; Foundry installs them during the remote build.
+- `.azdignore` keeps files the running agent doesn't need (such as `.env.example`) out of that deployment upload.
 
-- **Windows:**
-  ```powershell
-  winget install --id Python.Python.3.13 -e
-  ```
-- **macOS:** install from [python.org](https://www.python.org/downloads/) or `brew install python@3.13`.
-- **Linux (Ubuntu/Debian):**
-  ```bash
-  sudo apt update && sudo apt install -y python3 python3-venv python3-pip
-  ```
-
-Verify:
-
-```bash
-python --version  # or `python3 --version`
+```mermaid
+flowchart LR
+    User[User] --> Client[Agent Framework Client]
+    Client --> Project[Foundry Project]
+    Project --> Agent["Hosted agent: ${WORKSHOP_RESOURCE_PREFIX}-travel-buddy"]
+    Project --> Model[Model deployment]
+    Agent --> Model
 ```
 
-### Azure CLI (`az`)
+Helpful references:
 
-Full instructions: [Install the Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
+- [What is Microsoft Foundry?](https://learn.microsoft.com/azure/ai-foundry/what-is-azure-ai-foundry)
+- [Create a project for Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/how-to/create-projects)
+- [What are hosted agents?](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents)
+- [azure.yaml reference for hosted agents](https://learn.microsoft.com/azure/foundry/agents/concepts/azure-yaml-reference)
+- [Deploy a hosted agent from source code](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent-code)
+- [Install the Azure Developer CLI Foundry extensions](https://learn.microsoft.com/azure/foundry/agents/how-to/install-cli-foundry-extensions)
+- [Microsoft Agent Framework](https://learn.microsoft.com/agent-framework/overview/agent-framework-overview)
+- [Upstream `01-basic` hosted-agent sample](https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/agent-framework/responses/01-basic)
 
-- **Windows:**
-  ```powershell
-  winget install --id Microsoft.AzureCLI -e
-  ```
-- **macOS:**
-  ```bash
-  brew update && brew install azure-cli
-  ```
-- **Linux (Ubuntu/Debian):**
-  ```bash
-  curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
-  ```
+## Steps
 
-Verify:
+### 1. Review `azure.yaml` and set your agent's name
 
-```bash
-az --version
+**Why this file exists:** `azure.yaml` is the [azd project file](https://learn.microsoft.com/azure/foundry/agents/concepts/azure-yaml-reference). It lives at the **repo root** — a sibling of `travel_assistant/`, so it is outside the uploaded agent source folder — and it has two `services`:
+
+- **`ai-project`** (`host: azure.ai.project`) — the Foundry project TravelBuddy runs in. It has no `deployments:` because you already deployed a model in Step 0; the agent picks it up at runtime through `AZURE_AI_MODEL_DEPLOYMENT_NAME`, so there's nothing for `azd` to create. You connect this service to your Step 0 project once, with `azd ai project add`, below.
+- **`travel-buddy`** (`host: azure.ai.agent`, `kind: hosted`) — the hosted agent. `project: travel_assistant` is the source folder uploaded, `language: python` and `codeConfiguration` select Foundry's managed Python 3.13 runtime, `entryPoint` starts `main.py`, and `dependencyResolution: remote_build` installs dependencies from `requirements.txt` in the cloud. No Dockerfile, Docker installation, or Azure Container Registry is needed. `protocols` declares the Responses protocol, `container.resources` sets a small CPU/memory shape for the hosted runtime, and `env` lists the environment variables the running agent receives.
+
+Each `${VAR}` in `env` is resolved from your **azd environment** (`.azure/<env-name>/.env`), not from the repo `.env` — you'll copy the values across once in the deploy section. `AZURE_AI_PROJECT_ENDPOINT` maps from `${FOUNDRY_PROJECT_ENDPOINT}`, which `azd ai project add` sets for you.
+
+**What you edit:** one line. Replace the `<your-prefix>` placeholder in the agent's `name` with your `WORKSHOP_RESOURCE_PREFIX` value from `.env`:
+
+```yaml
+    name: <your-prefix>-travel-buddy   # e.g. ada-travel-buddy
 ```
 
-### Azure Developer CLI (`azd`)
+The name must be a **literal** (azd does not expand `${...}` in it) of letters, digits, and hyphens. Carrying your prefix keeps the agent unique when many people deploy into the same project, and lets `.workshop/scripts/cleanup.py` find it later.
 
-Full instructions: [Install the Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd).
+Open `azure.yaml` and skim the rest — it's annotated with inline comments that explain each block.
 
-- **Windows:**
-  ```powershell
-  winget install --id Microsoft.Azd -e
-  ```
-- **macOS:**
-  ```bash
-  brew tap azure/azd && brew install azd
-  ```
-- **Linux:**
-  ```bash
-  curl -fsSL https://aka.ms/install-azd.sh | bash
-  ```
+### 2. Write TravelBuddy's instructions in `travel_assistant/main.py`
 
-Verify:
+**Why this file exists:** `main.py` is the Python process that hosts TravelBuddy. It creates the Foundry model client, defines the agent instructions, and starts the Responses server.
 
-```bash
-azd version
-```
+**What you edit:** the scaffold already wires up `FoundryChatClient`, `Agent`, and `ResponsesHostServer` — you complete the single `TODO` inside `main()`, replacing the placeholder `instructions=` string with TravelBuddy's system prompt: a friendly travel assistant that gives practical, concise trip-planning advice with local context, budget awareness, and safety-minded tips.
 
-### Optional: `uv` (faster Python package manager)
+**What happens at run/deploy time:** locally, this process serves an OpenAI-compatible Responses endpoint on `http://localhost:8088`. After deployment, Foundry starts the same code as the hosted Python runtime entry point.
 
-Full instructions: [Install `uv`](https://docs.astral.sh/uv/getting-started/installation/).
+Open `travel_assistant/main.py` and complete the `TODO`. If you get stuck, the finished file is in [`.workshop/solutions/01-basic/`](.workshop/solutions/01-basic/).
 
-- **Windows:**
-  ```powershell
-  winget install --id=astral-sh.uv -e
-  ```
-- **macOS / Linux:**
-  ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  ```
+`ResponsesHostServer` is the hosted-agent contract: when started locally it serves an OpenAI-compatible Responses endpoint on `http://localhost:8088`; when uploaded and deployed to Foundry it runs as the Python entry point. The same code runs in both places.
 
-## Set up your local environment (one-time)
+> **Note — Three different "names" show up in this step — they live at different layers and don't have to match.**
+>
+> - **Deployed agent name** — the `travel-buddy` service's `name` in `azure.yaml` (`<your-prefix>-travel-buddy`) is the **hosted agent's identity in your Foundry project** — what the portal shows and what `.workshop/scripts/cleanup.py` matches on to tear things down. It must be a plain literal: azd doesn't substitute `${...}` in it. Reference: [azure.yaml reference](https://learn.microsoft.com/azure/foundry/agents/concepts/azure-yaml-reference).
+> - **azd service key** — `travel-buddy` (the key under `services:`) is only how `azd` refers to the service inside `azure.yaml` (for example in `azd deploy travel-buddy`). It never appears in Foundry.
+> - **Runtime name** — `Agent(name="travel-buddy")` in `main.py` is the **Agent Framework's in-process name**. It's a code-level string (not an Azure resource name, so it isn't bound by azd's naming rules). It appears in tracing/observability, identifies the responder in the Responses output, and — most importantly — becomes the **reference key when you compose agents later**: with `as_tool()` (agent-as-a-tool) or handoffs, an agent's `name` is the tool/route name the coordinator calls. That's why Step 7 gives each specialist its own name. Reference: [Agent Framework agents](https://learn.microsoft.com/agent-framework/agents/).
+>
+> The service key and in-code names are both `travel-buddy`; only the **deployed** agent differs, carrying your prefix as `<your-prefix>-travel-buddy`. They live at different layers, so they don't have to match — but using one stable base name keeps the agent easy to follow as it grows across steps.
 
-> 💡 **In a Codespace?** The devcontainer already handled the venv and the `pip install` (substeps 3 and 5 below) — but you still need to do **substeps 1, 2, 4, and 6** (`az login`, `azd auth login` + ext install, copy `.env`, run preflight). Authentication and your `.env` can't be baked into the container.
+### 3. Review the source-deployment settings
 
-1. **Sign in to Azure**:
-   ```bash
-   az login
-   ```
-   If needed, select a subscription:
-   ```bash
-   az account set -s <subscription>
-   ```
-2. **Sign in to azd and install the Foundry extension** (one-time):
-   ```bash
-   azd version
-   azd auth login
-   azd ext install microsoft.foundry
-   azd ext upgrade microsoft.foundry
-   ```
-   `azd version` must report **1.37.0 or newer** ([upgrade azd](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) if not). The install adds the `azd ai project ...` and `azd ai agent ...` subcommands used from Step 1 onward to connect your Foundry project, run the agent locally, deploy, and invoke; the upgrade makes sure an earlier install is current — the repo-root `azure.yaml` declares the minimum extension versions it needs under `requiredVersions`. `microsoft.foundry` is a meta-package that installs the core Foundry `azd ai` extensions — see [Install the Azure Developer CLI Foundry extensions](https://learn.microsoft.com/azure/foundry/agents/how-to/install-cli-foundry-extensions) for details. If you'd rather drive everything from VS Code, the **Foundry Toolkit** extension exposes the same operations as palette commands and a sidebar. If you have a Python virtual environment active (next substep), the Foundry Toolkit picks it up automatically when you press **F5** to debug.
-3. **Create and activate a Python virtual environment.**
+The source-deployment settings are already in `azure.yaml`; you don't need to create a Dockerfile or container registry.
 
-   Pick one of the two options below. Option A uses the Python stdlib `venv` module and matches the rest of the workshop; Option B uses [`uv`](https://docs.astral.sh/uv/), which is significantly faster but requires installing `uv` first (see above). Both options create the environment at `.venv/`, so the activation commands are the same.
+**`codeConfiguration` — how Foundry runs the uploaded source.** `runtime: python_3_13` selects the managed Python runtime, `entryPoint: main.py` starts the agent, and `dependencyResolution: remote_build` tells Foundry to install the packages from `requirements.txt` when it builds the runtime. `PYTHONNOUSERSITE: "1"` keeps Python from loading user-site packages.
 
-   **Option A — `python -m venv` (default)**
-   ```bash
-   python -m venv .venv
-   ```
+**`.azdignore` — what `azd` doesn't upload.** When `azd` packages `travel_assistant/` for deployment, it skips everything listed here: local virtual environments, Python cache files, `.env` files (including the placeholder `.env.example`), and later the downloaded Foundry-skill cache. Real configuration comes from your azd environment, so local env files don't belong in the upload. (`azure.yaml` itself sits outside `travel_assistant/`, so it is never uploaded in the first place.)
 
-   **Option B — `uv venv`**
-   ```bash
-   uv venv .venv
-   ```
+### 4. Confirm env
 
-   Then activate it:
+Make sure your `.env` contains values for `AZURE_AI_PROJECT_ENDPOINT` and `AZURE_AI_MODEL_DEPLOYMENT_NAME`. If you're unsure, rerun:
 
-   - macOS / Linux:
-     ```bash
-     source .venv/bin/activate
-     ```
-   - Windows (PowerShell):
-     ```powershell
-     .\.venv\Scripts\Activate.ps1
-     ```
-
-   > 💡 **`uv` users:** activation is optional. `uv pip install`, `uv run`, and `uv` itself auto-discover `.venv/` in the current directory. If you skip activation, prefix later Python commands with `uv run` (e.g. `uv run python .workshop/scripts/preflight.py`) so they use the venv's interpreter.
-4. **Configure environment**: setup and every later step read their configuration from a repo-root `.env` file, so create it **before** running preflight — copy the template, then fill it in:
-
-   ```bash
-   # bash / zsh
-   cp .env.example .env
-   ```
-
-   ```powershell
-   # PowerShell
-   Copy-Item .env.example .env
-   ```
-
-   Then edit `.env`:
-   - `AZURE_AI_PROJECT_ENDPOINT` — from your Foundry project's overview page.
-   - `AZURE_AI_MODEL_DEPLOYMENT_NAME` — your deployment name, for example `gpt-4o-mini`.
-   - `WORKSHOP_RESOURCE_PREFIX` — this prefixes **every** Azure/Foundry resource the workshop creates (and is how `.workshop/scripts/cleanup.py` finds them later). If you're working solo in your own subscription, leave the default `foundry-workshop`. But if you **share the Foundry project or subscription** with other people running this workshop, change it to a value unique to you (for example `foundry-workshop-<your-alias>`) so your resource names don't **collide** with a teammate's — otherwise provisioning can fail on name conflicts, and cleanup could delete each other's resources.
-   - Leave step-specific variables empty for now; the README will tell you when to fill them.
-5. **Install dependencies** (use the option that matches your venv choice above):
-
-   **Option A — `pip`**
-   ```bash
-   pip install -r travel_assistant/requirements.txt
-   pip install -r .workshop/scripts/requirements.txt
-   ```
-
-   **Option B — `uv pip`**
-   ```bash
-   uv pip install -r travel_assistant/requirements.txt
-   uv pip install -r .workshop/scripts/requirements.txt
-   ```
-6. **Run preflight**:
-   ```bash
-   # If you activated .venv
-   python .workshop/scripts/preflight.py
-
-   # If you're using uv without activation
-   uv run python .workshop/scripts/preflight.py
-   ```
-   Fix any ❌. ⚠️ items are usually safe to ignore until later steps.
-
-## How the workshop works
-
-This workshop has one important contract: **`README.md` is the current step**. Each time you advance, the repository rewrites `README.md` so the next set of instructions appears in place.
-
-- **Leaving Setup (this step):** click the **▶ Start the workshop** button at the bottom. It opens the workshop's GitHub Action — click **Run workflow**, and it moves you from Setup to Step 1.
-- **Every step after that:** there is no button. When you finish a step, **commit the files you created and push them to `main`**. The push triggers the **Advance workshop on push to main** Action, which loads the next step. Each landed push advances by exactly **one** step, so push once — when the step is done.
-- After the Action finishes, run **`git pull`** locally. If you are reading in the GitHub UI, refresh the page to see the new `README.md`.
-- Advancing lays the next step's canonical files **on top of** your `travel_assistant/` directory. Files from earlier steps that the next step doesn't touch are kept as-is — nothing is deleted. Files the next step ships are refreshed to that step's version, and your current edits are first saved to `.workshop_instance/workshop_backups/step-<N>/` in the same commit so you can recover your own wording.
-
-## What you'll build
-
-- Step 1: Chat with a basic hosted `TravelBuddy` agent.
-- Step 2: Add function tools for weather, local time, and currency conversion.
-- Step 3: Connect an MCP server for external travel documentation.
-- Step 4: Use Foundry tools such as Code Interpreter and web search for itinerary analysis.
-- Step 5: Ground recommendations with a destinations knowledge base through RAG.
-- Step 6: Package reusable itinerary behavior as a skill.
-- Step 7: Coordinate flight, hotel, and activities specialists with native multi-agent patterns.
-- Step 8 (🧪 experimental): Re-express the same planning flow as a durable workflow with checkpoints.
-- Step 9 (🧪 experimental): Remember user preferences across sessions with Foundry Memory.
-
-## When you're ready
-
-Make sure `python .workshop/scripts/preflight.py` is green (or `uv run python .workshop/scripts/preflight.py` if you're using `uv` without activation), then click the button below to open the workflow — and click **Run workflow** in the dialog that appears:
-
-[![▶ Start the workshop](https://img.shields.io/badge/%E2%96%B6_Start_the_workshop-Step_01-2ea44f?style=for-the-badge)](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/start-workshop.yml)
-
-Click **Run workflow** to move from Setup to Step 1. Pull after the action completes. From Step 1 onward you advance by committing your work and pushing to `main` — there is no button. With setup already done, Step 1 jumps straight into `azure.yaml` and `main.py` for your first hosted TravelBuddy agent.
-
-## Working fully locally (no GitHub Actions)
-
-You can run the entire workshop loop from your terminal — no browser, no Actions, no `git push` required. Pick whichever flow you prefer; both keep the repository in the same state.
-
-The button in each step's README is just a thin wrapper around `.workshop/scripts/advance_step.py`. Running the script locally does exactly the same file rewrites.
-
-**Advance one step:**
-
-```bash
-python .workshop/scripts/advance_step.py --expected-current-step <N> --auto-commit
-```
-
-Where `<N>` is the step number you're currently on (the value the button asks for). You can omit `--expected-current-step` locally if you trust the state — the script will print the detected step and advance anyway. The `--auto-commit` flag stages **only** the workshop-owned paths (`README.md`, `.workshop_instance/.workshop-state.json`, `travel_assistant/`, `.workshop_instance/workshop_backups/`) and creates a commit with the same message the Action uses, so unrelated local edits or untracked files are never swept in.
-
-**Reset the workshop:**
-
-```bash
-python .workshop/scripts/advance_step.py --reset --auto-commit
-```
-
-Your previous `travel_assistant/` is preserved under `.workshop_instance/workshop_backups/reset-<timestamp>/`.
-
-**Move back one step:**
-
-```bash
-python .workshop/scripts/advance_step.py --back --auto-commit
-```
-
-Advancing has no built-in undo when you work locally without committing each step, so this is how you step back. It restores your saved work from `.workshop_instance/workshop_backups/step-<N>/` (the snapshot advance takes before leaving a step); if that snapshot is missing it rebuilds the canonical step files instead and warns you. Your current work is always backed up to `.workshop_instance/workshop_backups/back-<timestamp>/` first, and it errors at step 0.
-
-**Pull the latest workshop machinery (without advancing):**
-
-```bash
-python .workshop/scripts/sync_template.py --auto-commit   # add --push to push too
-```
-
-Occasionally the upstream template ships fixes to the workshop machinery (the authoring material under `.workshop/` and the GitHub configuration under `.github/`). This pulls those into your instance **without moving to the next step** and without touching your `travel_assistant/`, your `.workshop_instance/` state, `README.md`, or `.env`. The commit carries a `[skip-advance]` marker, so pushing it never advances you. A local run also refreshes `.github/workflows/`; the automated CI sync deliberately skips workflow files so it stays tokenless (no Personal Access Token required).
-
-**Reset the current step (re-lay its clean starter files):**
-
-```bash
-python .workshop/scripts/advance_step.py --reset-current --auto-commit
-```
-
-Re-lays the **current** step's clean starter files and re-renders its `README.md`, staying on the current step — unlike `--reset`, which returns you to step 0. Your previous `travel_assistant/` is backed up under `.workshop_instance/workshop_backups/reset-current-<step>-<timestamp>/` first. Pair it with a sync when you want the current step's delivery refreshed too: **sync first, then reset the current step**. (If you sync just before advancing, you don't need this — advancing already lays down fresh files.)
-
-**Re-run preflight:**
-
+<!-- terminal -->
 ```bash
 # If you activated .venv
-python .workshop/scripts/preflight.py
+python .workshop/scripts/preflight.py --step 1
 
 # If you're using uv without activation
-uv run python .workshop/scripts/preflight.py
+uv run python .workshop/scripts/preflight.py --step 1
 ```
 
-**Shortcuts (optional):** the repo ships a `Makefile` with these aliases:
+## Run and deploy TravelBuddy
 
-```bash
-make advance        # advance to the next step (auto-commits workshop paths)
-make back           # move back one step (auto-commits workshop paths)
-make reset          # reset to step 0 (auto-commits workshop paths)
-make reset-current  # re-lay the current step's clean files (auto-commits)
-make preflight      # run environment checks
-make sync-template  # pull latest .workshop/ + .github/ from the template
-```
+You can run and deploy TravelBuddy two ways: with the [**Azure Developer CLI** (`azd`)](#option-1--azure-developer-cli-azd) or with the [**VS Code Foundry Toolkit**](#option-2--vs-code-foundry-toolkit) extension. Both wrap the same hosted-agent contract — pick one. The workshop's later steps default to `azd` snippets because they script cleanly, but the Toolkit gives you the same flow in a UI.
 
-When `make` is not available (e.g. on a clean Windows install), just run the equivalent `python .workshop/scripts/...` commands above.
+> **One-time setup, then just `azd deploy`:** the `azd` path below connects to your existing Foundry project once; it does not create a container registry or another project. Later steps only add entries to `azure.yaml`'s `env` map, set the matching azd env values, and redeploy — you never re-scaffold. azd keeps its per-machine state in `.azure/` (already git-ignored); `azure.yaml` is part of your delivery, so **commit it** with the rest of your work when the step is complete. [Option 2 — VS Code Foundry Toolkit](#option-2--vs-code-foundry-toolkit) generates `.vscode/tasks.json` and `.vscode/launch.json`; commit those too. Pushing to `main` is what loads the next step.
 
-**When the button and the local flow are interchangeable.** Both write the same files. You can switch back and forth between clicking the button and running the script across steps without breaking anything — the script's state-sync check will catch any genuine drift before it advances.
+### Option 1 — Azure Developer CLI (`azd`)
+
+Run every `azd` command from the **repo root** (where `azure.yaml` lives). Make sure the Foundry extensions are installed and current first — see [Install the tools you'll need](.workshop/docs/steps/00-intro.md#install-the-tools-youll-need).
+
+1. **Create an azd environment and connect your Foundry project** (one-time per workshop).
+
+   Load your `.env` into the shell first (the repo `.env` isn't auto-loaded — only Python's `load_dotenv()` reads it), create an azd environment, and connect it to the Foundry project you created in Step 0:
+
+   <!-- terminal -->
+   ```bash
+   # bash / zsh
+   set -a; source .env; set +a
+   azd env new "${WORKSHOP_RESOURCE_PREFIX}-travel-buddy"
+   azd ai project add
+   ```
+
+   <!-- terminal -->
+   ```powershell
+   # PowerShell
+   Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object {
+     $name, $value = $_ -split '=', 2
+     Set-Item "Env:$($name.Trim())" $value.Trim()
+   }
+   azd env new "$($env:WORKSHOP_RESOURCE_PREFIX)-travel-buddy"
+   azd ai project add
+   ```
+
+   When `azd ai project add` asks, choose **Use an existing Foundry project**, then pick the subscription and the project from Step 0. (Non-interactive alternative: `azd ai project add --project-id "/subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<foundry-resource>/projects/<project>"`.) It records the project in your azd environment — `FOUNDRY_PROJECT_ENDPOINT`, `AZURE_AI_PROJECT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_LOCATION`, and friends — and adds an `endpoint:` to the `ai-project` service in `azure.yaml`.
+
+   Then copy the remaining values that `azure.yaml` references into the azd environment (keep your `.env` loaded in the same shell):
+
+   <!-- terminal -->
+   ```bash
+   # bash / zsh — after: set -a; source .env; set +a
+   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$AZURE_AI_MODEL_DEPLOYMENT_NAME"
+   azd env set WORKSHOP_RESOURCE_PREFIX "$WORKSHOP_RESOURCE_PREFIX"
+   ```
+
+   <!-- terminal -->
+   ```powershell
+   # PowerShell — after loading .env into the shell
+   azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME "$env:AZURE_AI_MODEL_DEPLOYMENT_NAME"
+   azd env set WORKSHOP_RESOURCE_PREFIX "$env:WORKSHOP_RESOURCE_PREFIX"
+   ```
+
+   > **Why azd needs these when they're already in `.env`.** azd keeps its **own** environment store at `.azure/<env-name>/.env`, which is **separate from the repo-root `.env`** you've been editing. The `${...}` values in `azure.yaml` are read from the *azd* env, so you copy them across once. Every later step that adds an `env` entry to `azure.yaml` tells you which `azd env set` to run.
+
+   You don't run `azd provision`: this workshop reuses the Foundry project and model you created in Step 0, and declares no new Azure infrastructure. The first `azd deploy` uploads the agent source directly.
+
+2. **Run TravelBuddy locally** in the hosted Responses runtime:
+
+   <!-- terminal -->
+   ```bash
+   azd ai agent run
+   ```
+
+   `azd` reads the `travel-buddy` service in `azure.yaml`, resolves its `env` values from your azd environment, and starts `travel_assistant/main.py` on `http://localhost:8088`. Leave this terminal running; it is your local hosted-agent process.
+
+3. **Invoke the local agent from a new terminal.** The `azd ai agent run` process from the previous step is still running and holding its terminal, so open a **second terminal** for this command (also at the repo root):
+
+   <!-- terminal -->
+   ```bash
+   azd ai agent invoke --local "I'm planning a trip to Lisbon — give me three things you'd want me to know."
+   ```
+
+   Expected: TravelBuddy streams a travel-focused answer back to your terminal.
+
+   Prefer a UI? With the local agent still running, open the **Agent Inspector** from the Foundry Toolkit (Command Palette → **Foundry Toolkit: Open Agent Inspector**, or the **Agent Inspector** entry under **Developer Tools**). It connects to `http://localhost:8088` and lets you chat with TravelBuddy and watch the streamed Responses events.
+
+   ![Foundry Toolkit Agent Inspector connected to the local TravelBuddy agent on localhost:8088, showing the Playground chat and streamed response events](.workshop/docs/assets/01-agent-inspector.png)
+
+4. **Deploy to Foundry**. Subsequent workshop steps also use `azd deploy`:
+
+   <!-- terminal -->
+   ```bash
+   azd deploy
+   ```
+
+   `azd` uploads the Python source from `travel_assistant/`; Foundry installs dependencies from `requirements.txt` using the managed Python 3.13 runtime, then creates the hosted agent `<your-prefix>-travel-buddy` in your existing project. No container registry is created or used.
+
+5. **Invoke the deployed agent**:
+
+   <!-- terminal -->
+   ```bash
+   azd ai agent invoke "I'm planning a trip to Lisbon — give me three things you'd want me to know."
+   ```
+
+   Prefer a UI? Open the **Hosted Agent Playground** from the Foundry Toolkit (under **Developer Tools** → **Build** → **Hosted Agent Playground**). Pick your deployed agent and version, then chat with TravelBuddy and inspect session details, logs, and traces directly in VS Code.
+
+   ![Foundry Toolkit Hosted Agent Playground with the deployed TravelBuddy agent selected, showing the Playground chat and session details panel](.workshop/docs/assets/01-hosted-agent-playground.png)
+
+   When you select **Hosted Agent Playground** in the Foundry Toolkit's **Developer Tools**, you'll be prompted to sign in. If the interactive sign-in doesn't complete, cancel it and choose the **device code** flow instead. Once signed in, select the Foundry project that hosts your deployed agent.
+
+### Option 2 — VS Code Foundry Toolkit
+
+The [Foundry Toolkit](https://marketplace.visualstudio.com/items?itemName=ms-windows-ai-studio.windows-ai-studio) is pre-installed in Codespaces by the devcontainer. If you're using local VS Code, the repo's `.vscode/extensions.json` recommends it; accept the install prompt or install it from the Marketplace.
+
+1. Open the Command Palette (`Ctrl+Shift+P`) → **Foundry Toolkit: Create Hosted Agent** (or open the existing `travel_assistant/` hosted-agent folder if you've already completed the scaffold). The extension creates `.vscode/tasks.json` and `.vscode/launch.json`, then walks you through **Foundry Project Setup**; choose the subscription and existing Foundry project from Step 0.
+2. Press **F5** to start TravelBuddy locally in debug mode. VS Code should run the generated task, start `travel_assistant/main.py`, and show that the Responses host is listening on `http://localhost:8088`.
+3. Command Palette → **Foundry Toolkit: Open Agent Inspector**. The Inspector connects to the running local agent so you can send messages and watch streamed responses.
+4. Command Palette → **Foundry Toolkit: Deploy Hosted Agent**. The wizard opens **Deploy Hosted Agent**:
+   - Confirm subscription/project under **Basics**.
+   - Pick **Code** deployment (not Container), then confirm the agent name is **`<your-prefix>-travel-buddy`** — the same prefixed name you set in `azure.yaml`. If the wizard prefills a bare `travel-buddy` or a placeholder, set it to your prefixed value so the deployed agent stays unique in shared projects and `.workshop/scripts/cleanup.py` can find it later.
+   - On **Review + Deploy**, pick CPU/memory and click **Deploy**.
+5. After deployment, open the agent in the **Agent Playground** and stream live logs from the **Logs** tab in the Toolkit sidebar. You should see the deployed TravelBuddy respond the same way your local debug run did.
+
+## Try it
+
+Whichever option you picked, try a few prompts:
+
+- "I'm planning a trip to Lisbon — give me three things you'd want me to know."
+- "What's a budget-friendly weekend in Reykjavik like?"
+- "Compare Tokyo and Seoul for a first-time visitor."
 
 ## Troubleshooting
 
-### "Workflow cannot push to main"
-
-A branch protection rule is blocking `GITHUB_TOKEN` from pushing the README update. Fix the rule in **Settings → Branches**, or allow the workflow/bot account to bypass the rule for this workshop repository.
-
-### "▶ Start the workshop" returns 404 (URL contains `%7B%7B`)
-
-This means the **Initialize workshop** Action hasn't run yet in your repo, so the button's URL still contains URL-encoded handlebars (`%7B%7B...%7D%7D`) where your repo owner and name should appear. To recover:
-
-1. Confirm Actions are enabled: **Settings → Actions → General → Allow all actions**.
-2. Confirm workflows can write: **Settings → Actions → General → Workflow permissions → Read and write permissions**.
-3. Open the **Actions** tab, choose **Initialize workshop**, click **Run workflow** on the default branch.
-4. Wait for the run to finish, then `git pull` locally (or refresh the GitHub UI). The button URL will now contain your real owner/repo and work on the first click.
-
-If you advanced past step 0 already and only just hit this, the **Start the workshop** Action also self-heals — running it from the Actions tab will perform the missed initialization in the same commit.
-
-### "Actions are disabled"
-
-Enable Actions in **Settings → Actions → General → Allow all actions**.
-
-### "Third-party actions blocked"
-
-This workshop does not use marketplace actions for advancing steps; it uses the repo's workflow plus plain `git push`. If your organization shows this warning, no third-party action exception is needed for the workshop advance flow.
-
-### "My push didn't advance the step"
-
-Auto-advance only runs for pushes to `main` in your own (non-template) repo, and it skips a few kinds of push that aren't step progress: pushes that only changed workshop bookkeeping such as `.workshop_instance/.workshop-state.json`, pushes whose commit carries a `[skip-advance]` marker (what a template sync adds), and pushes that changed **only** workshop machinery or platform files (`.github/`, `.workshop/`, `Makefile`, `.devcontainer/`, `README.md`, …) and never your delivery (`travel_assistant/` or its sibling folders like `travel_toolbox/`). That last case means you can pull the latest machinery from upstream and push it — even manually, without the `[skip-advance]` marker — without being bumped to the next step. Check the **Actions** tab for the **Advance workshop on push to main** run. If it was skipped, make sure your push touched a delivery file and that the previous advance already finished. If several quick pushes collapsed into a single advance, that's expected — each *landed* push advances one step.
-
-### "Codespace can't reach my Foundry project"
-
-`DefaultAzureCredential` may pick up the Codespace's GitHub token before your Azure CLI identity. Add `AZURE_TENANT_ID` to your environment, or run this in the Codespace terminal:
-
-```bash
-az login --use-device-code
-```
-
-### "My edits are gone after advancing"
-
-They were backed up to `.workshop_instance/workshop_backups/step-<previous>/` in the same commit that advanced the workshop. Cherry-pick or copy back anything you want to keep.
-
-## Cleanup
-
-When you finish, or if you want to abandon the workshop, step 99 runs `python .workshop/scripts/cleanup.py --apply` to delete all workshop-created Azure resources. The script only touches resources whose names start with `WORKSHOP_RESOURCE_PREFIX`. If you used `azd` to provision hosted-agent resources, you can alternatively run `azd down` to tear down the resources `azd` created.
+- **`DefaultAzureCredential failed`**: run `az login`, confirm `az account show` returns your tenant.
+- **`Model deployment not found`**: confirm `AZURE_AI_MODEL_DEPLOYMENT_NAME` matches the deployment name in your Foundry project (case-sensitive).
+- **`401 Unauthorized`**: your Entra ID needs the `Cognitive Services User` (and ideally `Azure AI Developer`) role on the Foundry project resource.
 
 ## Solution
 
-This step has no code to write — it's intro and setup of your repo from the template.
+> If you get stuck: [`.workshop/solutions/01-basic/`](.workshop/solutions/01-basic/)
+
+## Upstream sample
+
+> This step is based on the upstream [`01-basic`](https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/agent-framework/responses/01-basic) sample.
 
 
 ---
 
-<!-- workshop-footer: start-workshop -->
+<!-- workshop-footer: push-to-advance -->
 <a id="advance"></a>
 
-[![▶ Start the workshop](https://img.shields.io/badge/%E2%96%B6_Start_the_workshop-Step_01-2ea44f?style=for-the-badge)](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/start-workshop.yml)
+## ✅ Done with this step? Push to advance.
 
-**Next:** Step 01 — Basic hosted agent
+**Next:** Step 02 — Function tools
 
-Click the badge to open **Start the workshop**, then click **Run workflow**. It moves you from Setup to Step 01. Pull after the action completes.
+Commit the files you created or edited in this step and push them to `main`. The push automatically loads Step 02 — there is no button to click.
 
-Or open **Actions → Start the workshop → Run workflow** manually.
+```bash
+git add -A
+git commit -m "Complete step 1"
+git push
+```
 
-From Step 01 onward you don't click a button to advance — you just **commit your work and push to `main`**, and the next step loads automatically.
+After the **Advance workshop on push to main** Action finishes, run **`git pull`** to refresh your `README.md` and the next step's files. If you're reading on GitHub, refresh the page.
 
-> 💡 **Button returns 404?** Your repo's one-time **Initialize workshop** Action hasn't run yet. Open the **Actions** tab, run **Initialize workshop → Run workflow**, then refresh this page.
+> Each push to `main` advances the workshop by exactly **one** step, so push once — when this step is done.
 
-> **Prefer to stay local?** Run `python .workshop/scripts/advance_step.py --expected-current-step 0 --auto-commit` (or `make advance`) instead of clicking the button. See [Working fully locally](.workshop/docs/steps/00-intro.md#5-working-fully-locally-no-github-actions) for the full local flow.
+> **Prefer to stay local?** Run `python .workshop/scripts/advance_step.py --expected-current-step 1 --auto-commit` (or `make advance`) instead. That advances locally and records it in the same commit, so your next push won't advance again. See [Working fully locally](.workshop/docs/steps/00-intro.md#5-working-fully-locally-no-github-actions).
 
-<sub>Made a mistake? Use the [Reset workshop](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/reset-workshop.yml) workflow, or run `python .workshop/scripts/advance_step.py --reset --auto-commit` locally.</sub>
+<sub>Made a mistake on this step? Re-lay its clean starter files with the [Reset current step](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/reset-current-step.yml) workflow, or run `python .workshop/scripts/advance_step.py --reset-current --auto-commit` locally — you stay on this step. To start the whole workshop over instead, use [Reset workshop](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/reset-workshop.yml) or `python .workshop/scripts/advance_step.py --reset --auto-commit`.</sub>
+
+<sub>Advanced too far? Use the [Go back one step](https://github.com/PierrickPasutto/microsoft_foundry/actions/workflows/back-workshop.yml) workflow, or run `python .workshop/scripts/advance_step.py --back --auto-commit` locally.</sub>
