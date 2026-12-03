@@ -8,6 +8,8 @@ from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
+# travel_assistant/main.py
+from tools import convert_currency, get_local_time, get_weather
 
 load_dotenv(override=True)
 
@@ -27,6 +29,7 @@ def main() -> None:
         client=client,
         name="travel-buddy",
         instructions="Give some ideas of trip to plan next summer",
+        tools=[get_weather, get_local_time, convert_currency],  # <-- add this line
         # History is managed by the hosting infrastructure, so don't store it server-side.
         default_options={"store": False},
     )
