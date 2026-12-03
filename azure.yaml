@@ -21,7 +21,7 @@ services:
             resources:
                 cpu: "0.25"
                 memory: 0.5Gi
-        description: TravelBuddy with local Python function tools for destination weather, local time, and currency conversion.
+        description: TravelBuddy with local function tools plus a Foundry Toolbox that bundles web search, Code Interpreter, and the OctoTrip Flights MCP server.
         metadata:
             tags:
                 - Agent Framework
@@ -31,13 +31,16 @@ services:
                 - Travel Assistant
                 - Function Tools     # <-- added
                 - MCP Tools           # <-- added
+                - Toolbox Tools          # <-- added
+
         env:
             PYTHONNOUSERSITE: "1"
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
             AZURE_AI_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
             WORKSHOP_RESOURCE_PREFIX: ${WORKSHOP_RESOURCE_PREFIX}
-            MCP_SERVER_LABEL: ${MCP_SERVER_LABEL}   # <-- added
-            MCP_SERVER_URL: ${MCP_SERVER_URL}       # <-- added
+            TOOLBOX_ENDPOINT: ${TOOLBOX_ENDPOINT}   # <-- added
+            # MCP_SERVER_LABEL: ${MCP_SERVER_LABEL}   # <-- added
+            # MCP_SERVER_URL: ${MCP_SERVER_URL}       # <-- added
         host: azure.ai.agent
         kind: hosted
         language: python
