@@ -14,6 +14,7 @@ from tools import convert_currency, get_local_time, get_weather
 load_dotenv(override=True)
 
 
+
 def main() -> None:
     # Foundry model client, built from your .env settings.
     client = FoundryChatClient(
@@ -22,6 +23,18 @@ def main() -> None:
         credential=DefaultAzureCredential(),
     )
 
+    tools = [
+        get_weather,        # <-- kept from Step 2
+        get_local_time,     # <-- kept from Step 2
+        convert_currency,   # <-- kept from Step 2
+        client.get_mcp_tool(                          # <-- add this entry
+            name=os.environ["MCP_SERVER_LABEL"],
+            url=os.environ["MCP_SERVER_URL"],
+            approval_mode="never_require",
+        ),
+    ]
+
+
     # TODO: write TravelBuddy's system instructions. Describe a friendly travel
     # assistant that gives practical, concise trip-planning advice — local context,
     # budget awareness, and safety-minded tips.
@@ -29,8 +42,8 @@ def main() -> None:
         client=client,
         name="travel-buddy",
         instructions="Give some ideas of trip to plan next summer",
-        tools=[get_weather, get_local_time, convert_currency],  # <-- add this line
         # History is managed by the hosting infrastructure, so don't store it server-side.
+        tools=tools,        # <-- the list you just extended above
         default_options={"store": False},
     )
 
