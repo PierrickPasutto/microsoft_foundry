@@ -26,7 +26,7 @@ def main() -> None:
     agent = Agent(
         client=client,
         name="travel-buddy",
-        instructions="TODO: write TravelBuddy's system instructions here.",
+        instructions="Give some ideas of trip to plan next summer",
         # History is managed by the hosting infrastructure, so don't store it server-side.
         default_options={"store": False},
     )
