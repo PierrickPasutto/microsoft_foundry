@@ -1,0 +1,9 @@
+# ---- Agent Framework with Microsoft Foundry ----
+agent-framework-foundry
+agent-framework-foundry-hosting>=1.0.0a260630
+
+# ---- Local Debugging in Foundry Toolkit ----
+debugpy
+
+# ---- Step 5: Foundry IQ knowledge base scripts (travel_indexer/) ----
+azure-search-documents>=12.1.0
